@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CRUD Frontend</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f9f9f9;
+    }
+
+    h1, h2 {
+		
+      color: #333;
+    }
+
+    .form-container {
+      margin-bottom: 20px;
+    }
+    
+
+    input {
+      margin: 5px;
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 8px 12px;
+      margin: 5px;
+      background: #007BFF;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      height: 100%;
+      background: rgb(255, 255, 255);
+     
+    }
+
+    table th, table td {
+      padding: 10px;
+      border: 1px solid #ccc;
+      text-align: left;
+    }
+   
+    tr:hover {
+		background-color: violet;
+		}
+	
+  </style>
+</head>
+<body>
+  <h1>User Management</h1>
+
+  <div class="form-container">
+    <input type="hidden" id="userId">
+    <input type="text" id="name" placeholder="Enter Name">
+    <input type="email" id="email" placeholder="Enter Email">
+    <input type="text" id="role" placeholder="Enter Role">
+    <button onclick="saveUser()">Save</button>
+  </div>
+
+  <h2>Users List</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="userTable"></tbody>
+  </table>
+
+  <script>
+    const apiUrl = "http://localhost:8080/api/users";
+
+    // Load all users when page loads
+    window.onload = fetchUsers;
+
+    // Fetch users
+    function fetchUsers() {
+      fetch(apiUrl)
+        .then(res => res.json())
+        .then(data => {
+          let table = "";
+          data.forEach(user => {
+            table += `
+              <tr>
+                <td>${user.id}</td>
+                <td>${user.name}</td>
+                <td>${user.email}</td>
+                <td>${user.role}</td>
+                <td>
+                  <button onclick="editUser(${user.id}, '${user.name}', '${user.email}', '${user.role}')">Edit</button>
+                  <button onclick="deleteUser(${user.id})">Delete</button>
+                </td>
+              </tr>
+            `;
+          });
+          document.getElementById("userTable").innerHTML = table;
+        });
+    }
+
+    // Save (Create or Update)
+    function saveUser() {
+      const id = document.getElementById("userId").value;
+      const user = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        role: document.getElementById("role").value
+      };
+
+      if (id) {
+        // Update
+        fetch(`${apiUrl}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(user)
+        }).then(() => {
+          resetForm();
+          fetchUsers();
+        });
+      } else {
+        // Create
+        fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(user)
+        }).then(() => {
+          resetForm();
+          fetchUsers();
+        });
+      }
+    }
+
+    // Edit user
+    function editUser(id, name, email, role) {
+      document.getElementById("userId").value = id;
+      document.getElementById("name").value = name;
+      document.getElementById("email").value = email;
+      document.getElementById("role").value = role;
+    }
+
+    // Delete user
+    function deleteUser(id) {
+      fetch(`${apiUrl}/${id}`, { method: "DELETE" })
+        .then(() => fetchUsers());
+    }
+
+    // Reset form
+    function resetForm() {
+      document.getElementById("userId").value = "";
+      document.getElementById("name").value = "";
+      document.getElementById("email").value = "";
+      document.getElementById("role").value = "";
+    }
+  </script>
+</body>
+</html>
